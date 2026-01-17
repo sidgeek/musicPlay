@@ -2,15 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Cloud, FolderOpen, Music } from 'lucide-react';
+import { Cloud, FolderOpen, Music, RefreshCw } from 'lucide-react';
 import { usePlayer } from '@/hooks/usePlayer';
-import { Song } from '@/types/player';
+import { BaiduPlaylist } from '@/types/player';
+import { PlaylistSelector } from './PlaylistSelector';
 
 export function BaiduPanConnect() {
   const [accessToken, setAccessToken] = useState<string>('');
   const [userName, setUserName] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [directory, setDirectory] = useState('/音乐');
+  const [loadingPlaylists, setLoadingPlaylists] = useState(false);
+  const [directory, setDirectory] = useState('/music');
+  const [playlists, setPlaylists] = useState<BaiduPlaylist[]>([]);
+  const [currentPlaylist, setCurrentPlaylist] = useState<BaiduPlaylist | null>(null);
   const { actions } = usePlayer();
 
   useEffect(() => {
@@ -45,21 +49,60 @@ export function BaiduPanConnect() {
     window.location.href = '/baidu/auth';
   };
 
-  const handleLoadFiles = async () => {
+  const handleLoadPlaylists = async () => {
     if (!accessToken) {
       alert('请先连接百度网盘');
       return;
     }
 
+    setLoadingPlaylists(true);
+
+    try {
+      const response = await fetch(
+        `/api/baidu/playlists?access_token=${accessToken}&dir=${encodeURIComponent(directory)}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to load playlists');
+      }
+
+      const data = await response.json();
+
+      if (data.playlists && data.playlists.length > 0) {
+        setPlaylists(data.playlists);
+
+        // 自动选择默认歌单
+        const defaultPlaylist = data.playlists.find((p: BaiduPlaylist) => p.isDefault);
+        if (defaultPlaylist) {
+          setCurrentPlaylist(defaultPlaylist);
+          // 自动加载默认歌单的歌曲
+          await loadPlaylistSongs(defaultPlaylist);
+        }
+      } else {
+        alert('该目录下没有找到歌单');
+      }
+    } catch (error) {
+      console.error('Failed to load playlists:', error);
+      alert('加载歌单列表失败,请重新连接百度网盘');
+      localStorage.removeItem('baidu_access_token');
+      setAccessToken('');
+    } finally {
+      setLoadingPlaylists(false);
+    }
+  };
+
+  const loadPlaylistSongs = async (playlist: BaiduPlaylist) => {
+    if (!accessToken) return;
+
     setLoading(true);
 
     try {
       const response = await fetch(
-        `/api/baidu/files?access_token=${accessToken}&dir=${encodeURIComponent(directory)}`
+        `/api/baidu/files?access_token=${accessToken}&dir=${encodeURIComponent(playlist.path)}`
       );
 
       if (!response.ok) {
-        throw new Error('Failed to load files');
+        throw new Error('Failed to load songs');
       }
 
       const data = await response.json();
@@ -67,18 +110,27 @@ export function BaiduPanConnect() {
       if (data.songs && data.songs.length > 0) {
         // 直接设置播放列表并播放第一首
         actions.setPlaylistAndPlay(data.songs);
-        alert(`成功加载 ${data.songs.length} 首歌曲`);
+
+        // 更新歌单的歌曲数量
+        setPlaylists(prev => prev.map(p =>
+          p.id === playlist.id
+            ? { ...p, songCount: data.songs.length }
+            : p
+        ));
       } else {
-        alert('该目录下没有找到音频文件');
+        alert(`歌单 "${playlist.name}" 下没有找到音频文件`);
       }
     } catch (error) {
-      console.error('Failed to load files:', error);
-      alert('加载文件失败,请重新连接百度网盘');
-      localStorage.removeItem('baidu_access_token');
-      setAccessToken('');
+      console.error('Failed to load songs:', error);
+      alert('加载歌曲失败');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSelectPlaylist = async (playlist: BaiduPlaylist) => {
+    setCurrentPlaylist(playlist);
+    await loadPlaylistSongs(playlist);
   };
 
   const handleDisconnect = () => {
@@ -86,6 +138,8 @@ export function BaiduPanConnect() {
     localStorage.removeItem('baidu_user_name');
     setAccessToken('');
     setUserName('');
+    setPlaylists([]);
+    setCurrentPlaylist(null);
   };
 
   return (
@@ -127,19 +181,44 @@ export function BaiduPanConnect() {
               type="text"
               value={directory}
               onChange={(e) => setDirectory(e.target.value)}
-              placeholder="/音乐"
+              placeholder="/music"
               className="w-full px-3 py-2 border-2 border-warm-pink/30 rounded-lg focus:outline-none focus:border-warm-pink"
             />
           </div>
 
-          <Button
-            onClick={handleLoadFiles}
-            disabled={loading}
-            className="w-full"
-          >
-            <Music className="w-5 h-5 mr-2" />
-            {loading ? '加载中...' : '加载音乐文件'}
-          </Button>
+          {playlists.length === 0 ? (
+            <Button
+              onClick={handleLoadPlaylists}
+              disabled={loadingPlaylists}
+              className="w-full"
+            >
+              <Music className="w-5 h-5 mr-2" />
+              {loadingPlaylists ? '加载中...' : '加载歌单列表'}
+            </Button>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-600">
+                  找到 {playlists.length} 个歌单
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLoadPlaylists}
+                  disabled={loadingPlaylists}
+                >
+                  <RefreshCw className={`w-4 h-4 ${loadingPlaylists ? 'animate-spin' : ''}`} />
+                </Button>
+              </div>
+
+              <PlaylistSelector
+                playlists={playlists}
+                currentPlaylist={currentPlaylist}
+                onSelectPlaylist={handleSelectPlaylist}
+                isLoading={loading}
+              />
+            </>
+          )}
         </div>
       )}
     </div>

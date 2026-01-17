@@ -16,6 +16,14 @@ export interface Playlist {
   coverUrl?: string;
 }
 
+export interface BaiduPlaylist {
+  id: string;
+  name: string;
+  path: string;
+  songCount: number;
+  isDefault: boolean;
+}
+
 export enum PlayMode {
   SEQUENCE = 'sequence',
   LOOP = 'loop',
