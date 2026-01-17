@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-warm-peach/20 via-warm-sky/10 to-warm-lavender/20 min-h-screen;
+  }
+}
+
+@layer components {
+  /* 沉浸式背景效果 */
+  .immersive-background {
+    @apply fixed inset-0 bg-cover bg-center transition-all duration-500;
+    filter: blur(60px);
+    transform: scale(1.2);
+    opacity: 0.4;
+    z-index: -1;
+  }
+
+  .immersive-background::after {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-b from-black/30 to-black/70;
+  }
+
+  /* 播放器卡片 */
+  .player-card {
+    @apply bg-white/80 backdrop-blur-md border-2 border-warm-pink/30 rounded-3xl shadow-2xl;
+  }
+
+  /* 主按钮 */
+  .player-button {
+    @apply bg-gradient-to-r from-warm-pink to-warm-peach text-white font-semibold rounded-full
+           px-6 py-3 hover:shadow-xl transition-all duration-300 hover:scale-105;
+  }
+
+  /* 进度条样式 */
+  .progress-bar {
+    @apply bg-warm-sky/30 rounded-full;
+  }
+
+  .progress-bar-fill {
+    @apply bg-warm-sky rounded-full transition-all;
+  }
+
+  /* 歌词文本 */
+  .lyric-line {
+    @apply text-center py-2 transition-all duration-300;
+  }
+
+  .lyric-line-active {
+    @apply text-warm-pink text-xl font-bold;
+  }
+
+  .lyric-line-inactive {
+    @apply text-gray-400 text-base;
+  }
+}
+
+@layer utilities {
+  /* 自定义滚动条 */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-warm-lavender/20 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-warm-pink/50 rounded-full hover:bg-warm-pink/70;
+  }
+
+  /* 文本渐变 */
+  .text-gradient {
+    @apply bg-gradient-to-r from-warm-pink to-warm-peach bg-clip-text text-transparent;
+  }
+}
