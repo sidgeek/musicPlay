@@ -1,14 +1,19 @@
 'use client';
 
+import { useState } from 'react';
 import { AlbumCover } from './AlbumCover';
 import { PlayControls } from './PlayControls';
 import { ProgressBar } from './ProgressBar';
 import { LyricDisplay } from './LyricDisplay';
+import { SongList } from './SongList';
 import { BaiduPanConnect } from './BaiduPanConnect';
 import { usePlayer } from '@/hooks/usePlayer';
+import { Music, List } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function MainPlayer() {
   const { state } = usePlayer();
+  const [activeTab, setActiveTab] = useState<'lyric' | 'playlist'>('lyric');
 
   if (!state.currentSong) {
     return (
@@ -58,9 +63,44 @@ export function MainPlayer() {
               </div>
             </div>
 
-            {/* 右侧 - 歌词 */}
-            <div className="h-[600px] player-card p-6">
-              <LyricDisplay />
+            {/* 右侧 - 歌词/歌曲列表 */}
+            <div className="h-[600px] player-card overflow-hidden flex flex-col">
+              {/* Tab 切换 */}
+              <div className="flex border-b-2 border-warm-pink/30">
+                <button
+                  onClick={() => setActiveTab('lyric')}
+                  className={cn(
+                    'flex-1 flex items-center justify-center gap-2 py-3 font-medium transition-all',
+                    activeTab === 'lyric'
+                      ? 'text-warm-pink border-b-2 border-warm-pink -mb-0.5'
+                      : 'text-gray-500 hover:text-gray-700'
+                  )}
+                >
+                  <Music className="w-5 h-5" />
+                  歌词
+                </button>
+                <button
+                  onClick={() => setActiveTab('playlist')}
+                  className={cn(
+                    'flex-1 flex items-center justify-center gap-2 py-3 font-medium transition-all',
+                    activeTab === 'playlist'
+                      ? 'text-warm-pink border-b-2 border-warm-pink -mb-0.5'
+                      : 'text-gray-500 hover:text-gray-700'
+                  )}
+                >
+                  <List className="w-5 h-5" />
+                  歌曲列表 ({state.playlist.length})
+                </button>
+              </div>
+
+              {/* Tab 内容 */}
+              <div className="flex-1 overflow-hidden p-6">
+                {activeTab === 'lyric' ? (
+                  <LyricDisplay />
+                ) : (
+                  <SongList />
+                )}
+              </div>
             </div>
           </div>
 
