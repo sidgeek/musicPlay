@@ -7,13 +7,23 @@ import { ProgressBar } from './ProgressBar';
 import { LyricDisplay } from './LyricDisplay';
 import { SongList } from './SongList';
 import { BaiduPanConnect } from './BaiduPanConnect';
+import { PlaylistSelector } from './PlaylistSelector';
 import { usePlayer } from '@/hooks/usePlayer';
 import { Music, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BaiduPlaylist } from '@/types/player';
 
 export function MainPlayer() {
-  const { state } = usePlayer();
+  const { state, actions, baiduPanState } = usePlayer();
   const [activeTab, setActiveTab] = useState<'lyric' | 'playlist'>('lyric');
+  const [isLoadingPlaylist, setIsLoadingPlaylist] = useState(false);
+
+  const handleSelectPlaylist = async (playlist: BaiduPlaylist) => {
+    setIsLoadingPlaylist(true);
+    actions.setBaiduCurrentPlaylist(playlist);
+    await actions.loadBaiduPlaylistSongs(playlist);
+    setIsLoadingPlaylist(false);
+  };
 
   if (!state.currentSong) {
     return (
@@ -41,6 +51,18 @@ export function MainPlayer() {
       {/* 主内容 */}
       <div className="relative z-10 container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto">
+          {/* 歌单切换器 */}
+          {baiduPanState.playlists.length > 0 && (
+            <div className="mb-6">
+              <PlaylistSelector
+                playlists={baiduPanState.playlists}
+                currentPlaylist={baiduPanState.currentPlaylist}
+                onSelectPlaylist={handleSelectPlaylist}
+                isLoading={isLoadingPlaylist}
+              />
+            </div>
+          )}
+
           <div className="grid md:grid-cols-2 gap-8 items-start">
             {/* 左侧 - 专辑封面 */}
             <div className="flex flex-col items-center space-y-6">

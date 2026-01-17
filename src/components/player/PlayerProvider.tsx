@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useState, useRef, useEffect, useCallback } from 'react';
-import { PlayerContextValue, PlayerState, PlayerActions, Song, PlayMode } from '@/types/player';
+import { PlayerContextValue, PlayerState, PlayerActions, Song, PlayMode, BaiduPlaylist } from '@/types/player';
 import { PlayModeManager } from '@/lib/playModeManager';
 import { mockSongs } from '@/data/mockSongs';
 
@@ -22,8 +22,24 @@ const initialState: PlayerState = {
   showPlaylist: false,
 };
 
+// 全局歌单状态
+interface BaiduPanState {
+  playlists: BaiduPlaylist[];
+  currentPlaylist: BaiduPlaylist | null;
+  accessToken: string;
+  userName: string;
+}
+
+const initialBaiduPanState: BaiduPanState = {
+  playlists: [],
+  currentPlaylist: null,
+  accessToken: '',
+  userName: '',
+};
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PlayerState>(initialState);
+  const [baiduPanState, setBaiduPanState] = useState<BaiduPanState>(initialBaiduPanState);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const playModeManagerRef = useRef(new PlayModeManager());
 
@@ -220,10 +236,73 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     togglePlaylist: useCallback(() => {
       setState(prev => ({ ...prev, showPlaylist: !prev.showPlaylist }));
     }, []),
+
+    // Baidu Pan 歌单管理
+    setBaiduPlaylists: useCallback((playlists: BaiduPlaylist[]) => {
+      setBaiduPanState(prev => ({ ...prev, playlists }));
+    }, []),
+
+    setBaiduCurrentPlaylist: useCallback((playlist: BaiduPlaylist | null) => {
+      setBaiduPanState(prev => ({ ...prev, currentPlaylist: playlist }));
+    }, []),
+
+    setBaiduCredentials: useCallback((accessToken: string, userName: string) => {
+      setBaiduPanState(prev => ({ ...prev, accessToken, userName }));
+    }, []),
+
+    loadBaiduPlaylistSongs: useCallback(async (playlist: BaiduPlaylist) => {
+      const token = baiduPanState.accessToken;
+      if (!token) return;
+
+      try {
+        const response = await fetch(
+          `/api/baidu/files?access_token=${token}&dir=${encodeURIComponent(playlist.path)}`
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to load songs');
+        }
+
+        const data = await response.json();
+
+        if (data.songs && data.songs.length > 0) {
+          // 直接设置播放列表并播放第一首
+          actions.setPlaylistAndPlay(data.songs);
+
+          // 更新歌单的歌曲数量
+          setBaiduPanState(prev => ({
+            ...prev,
+            currentPlaylist: { ...playlist, songCount: data.songs.length },
+            playlists: prev.playlists.map(p =>
+              p.id === playlist.id
+                ? { ...p, songCount: data.songs.length }
+                : p
+            ),
+          }));
+        } else {
+          // 空歌单，清空播放列表
+          setState(prev => ({
+            ...prev,
+            playlist: [],
+            currentSong: null,
+            currentIndex: -1,
+            isPlaying: false,
+          }));
+          audioRef.current?.pause();
+
+          setBaiduPanState(prev => ({
+            ...prev,
+            currentPlaylist: { ...playlist, songCount: 0 },
+          }));
+        }
+      } catch (error) {
+        console.error('Failed to load songs:', error);
+      }
+    }, [baiduPanState.accessToken, loadSong]),
   };
 
   return (
-    <PlayerContext.Provider value={{ state, actions }}>
+    <PlayerContext.Provider value={{ state, actions, baiduPanState }}>
       {children}
     </PlayerContext.Provider>
   );

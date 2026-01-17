@@ -48,9 +48,11 @@ export function PlaylistSelector({
             </p>
             {currentPlaylist && (
               <p className="text-xs text-gray-500">
-                {currentPlaylist.songCount > 0
+                {isLoading
+                  ? '加载中...'
+                  : currentPlaylist.songCount > 0
                   ? `${currentPlaylist.songCount} 首歌曲`
-                  : '加载中...'}
+                  : '暂无歌曲'}
               </p>
             )}
           </div>

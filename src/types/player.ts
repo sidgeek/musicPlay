@@ -66,11 +66,24 @@ export interface PlayerActions {
   toggleExpand: () => void;
   toggleLyric: () => void;
   togglePlaylist: () => void;
+  // Baidu Pan 歌单管理
+  setBaiduPlaylists: (playlists: BaiduPlaylist[]) => void;
+  setBaiduCurrentPlaylist: (playlist: BaiduPlaylist | null) => void;
+  setBaiduCredentials: (accessToken: string, userName: string) => void;
+  loadBaiduPlaylistSongs: (playlist: BaiduPlaylist) => Promise<void>;
+}
+
+export interface BaiduPanState {
+  playlists: BaiduPlaylist[];
+  currentPlaylist: BaiduPlaylist | null;
+  accessToken: string;
+  userName: string;
 }
 
 export interface PlayerContextValue {
   state: PlayerState;
   actions: PlayerActions;
+  baiduPanState: BaiduPanState;
 }
 
 export interface LyricLine {
