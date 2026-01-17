@@ -1,0 +1,28 @@
+services:
+  music-player:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: music-player
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_TELEMETRY_DISABLED=1
+    volumes:
+      # 如果需要持久化数据,可以添加 volume 映射
+      # - ./data:/app/data
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - music-player-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  music-player-network:
+    driver: bridge
